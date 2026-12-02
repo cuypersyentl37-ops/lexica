@@ -1,0 +1,263 @@
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lexica - Leer een nieuwe taal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f7ff;color:#183153;font-family:Arial,sans-serif}
+header{background:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 10px #dce5f2;flex-wrap:wrap;gap:12px}
+.logo{font-size:27px;font-weight:bold;color:#1769d2}
+.stats{display:flex;gap:15px;font-weight:bold}
+main{max-width:850px;margin:35px auto;padding:20px}
+h1{color:#1457a6}
+.card{background:white;padding:25px;border-radius:18px;box-shadow:0 4px 15px #dce5f2;margin:20px 0}
+button,select{cursor:pointer;font-size:16px;border-radius:12px;padding:13px;border:2px solid #dce5f2;background:white}
+button:hover{border-color:#2678df}
+.primary{background:#1769d2;color:white;border:0;font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.language{font-weight:bold;text-align:left}
+.theme{display:block;width:100%;margin:10px 0;text-align:left;font-weight:bold}
+.theme:disabled{opacity:.45;cursor:not-allowed}
+.hidden{display:none!important}
+.progress{height:12px;background:#dce5f2;border-radius:20px;overflow:hidden}
+#progressBar{height:100%;width:0;background:#2678df}
+.option{display:block;width:100%;margin:10px 0;text-align:left}
+.option.selected{background:#e5f0ff;border-color:#1769d2}
+#feedback{font-weight:bold;min-height:25px}
+.word{font-size:30px;font-weight:bold;text-align:center;margin:25px}
+footer{text-align:center;color:#718096;padding:25px}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">🌍 Lexica</div>
+ <div class="stats">
+  <span>🔥 <span id="streak">0</span></span>
+  <span>⭐ <span id="xp">0</span> XP</span>
+  <span>❤️ <span id="hearts">5</span></span>
+ </div>
+</header>
+
+<main>
+<section id="languageScreen">
+ <h1>Welke taal wil je leren?</h1>
+ <p>Kies één taal. Je leert met Nederlandse uitleg.</p>
+ <div class="grid" id="languages"></div>
+</section>
+
+<section id="courseScreen" class="hidden">
+ <h1 id="courseTitle">Jouw leerpad</h1>
+ <p>Voltooi de thema's één voor één!</p>
+ <div class="progress"><div id="progressBar"></div></div>
+ <p id="progressText">0 van 50 thema's voltooid</p>
+ <div id="path"></div>
+ <button onclick="changeLanguage()">Andere taal kiezen</button>
+</section>
+
+<section id="lessonScreen" class="hidden">
+ <button onclick="back()">← Terug</button>
+ <div class="card">
+  <h1 id="lessonTitle">Fruit</h1>
+  <p id="questionProgress"></p>
+  <h2 id="question"></h2>
+  <div id="options"></div>
+  <p id="feedback"></p>
+  <button class="primary" id="check" onclick="checkAnswer()">Controleren</button>
+  <button class="primary hidden" id="next" onclick="nextQuestion()">Verder →</button>
+ </div>
+</section>
+</main>
+<footer>Lexica – Ontdek een nieuwe taal 🌍</footer>
+
+<script>
+const languages=[
+ {id:"en",name:"Engels",flag:"🇬🇧"},
+ {id:"it",name:"Italiaans",flag:"🇮🇹"},
+ {id:"fr",name:"Frans",flag:"🇫🇷"},
+ {id:"es",name:"Spaans",flag:"🇪🇸"},
+ {id:"de",name:"Duits",flag:"🇩🇪"},
+ {id:"pt",name:"Portugees",flag:"🇵🇹"},
+ {id:"nl",name:"Nederlands",flag:"🇳🇱"},
+ {id:"ja",name:"Japans",flag:"🇯🇵"},
+ {id:"zh",name:"Chinees",flag:"🇨🇳"},
+ {id:"ar",name:"Arabisch",flag:"🇸🇦"}
+];
+
+const themes=[
+"Fruit","Groenten","Dranken","Familie","Kleding",
+"Kleuren","Getallen","Dieren","School","Speelgoed",
+"Lichaam","Eten","Sport","Vervoer","Weer",
+"Feestdagen","Beroepen","Meubels","Natuur","Huisdieren",
+"Ontbijt","Lunch","Avondeten","Snoep","Dranken",
+"IJsjes","Gebak","Keukengerei","Gezichten","Handen en voeten",
+"Dagen","Maanden","Seizoenen","Familieleden","Vrienden",
+"Speeltuin","Schoolspullen","Badkamer","Slaapkamer","Tuin",
+"Boerderij","Huisdieren","Wilde dieren","Zeedieren","Insecten",
+"Vogels","Bloemen","Bomen","Voertuigen","Winkels"
+];
+
+// Nederlands, Engels, Italiaans, Frans, Spaans,
+// Duits, Portugees, Japans, Chinees, Arabisch
+const fruit=[
+["appel","apple","mela","pomme","manzana","Apfel","maçã","りんご","苹果","تفاحة"],
+["banaan","banana","banana","banane","plátano","Banane","banana","バナナ","香蕉","موز"],
+["sinaasappel","orange","arancia","orange","naranja","Orange","laranja","オレンジ","橙子","برتقال"],
+["aardbei","strawberry","fragola","fraise","fresa","Erdbeere","morango","いちご","草莓","فراولة"],
+["druif","grape","uva","raisin","uva","Traube","uva","ぶどう","葡萄","عنب"],
+["peer","pear","pera","poire","pera","Birne","pera","梨","梨","كمثرى"],
+["watermeloen","watermelon","anguria","pastèque","sandía","Wassermelone","melancia","すいか","西瓜","بطيخ"],
+["kers","cherry","ciliegia","cerise","cereza","Kirsche","cereja","さくらんぼ","樱桃","كرز"],
+["perzik","peach","pesca","pêche","melocotón","Pfirsich","pêssego","桃","桃子","خوخ"],
+["ananas","pineapple","ananas","ananas","piña","Ananas","abacaxi","パイナップル","菠萝","أناناس"],
+["citroen","lemon","limone","citron","limón","Zitrone","limão","レモン","柠檬","ليمون"],
+["mango","mango","mango","mangue","mango","Mango","manga","マンゴー","芒果","مانجو"],
+["kiwi","kiwi","kiwi","kiwi","kiwi","Kiwi","kiwi","キウイ","猕猴桃","كيوي"],
+["pruim","plum","prugna","prune","ciruela","Pflaume","ameixa","すもも","李子","برقوق"],
+["framboos","raspberry","lampone","framboise","frambuesa","Himbeere","framboesa","ラズベリー","树莓","توت العليق"],
+["kokosnoot","coconut","noce di cocco","noix de coco","coco","Kokosnuss","coco","ココナッツ","椰子","جوز الهند"],
+["meloen","melon","melone","melon","melón","Melone","melão","メロン","甜瓜","شمام"],
+["avocado","avocado","avocado","avocat","aguacate","Avocado","abacate","アボカド","牛油果","أفوكادو"],
+["granaatappel","pomegranate","melagrana","grenade","granada","Granatapfel","romã","ザクロ","石榴","رمان"],
+["braam","blackberry","mora","mûre","mora","Brombeere","amora","ブラックベリー","黑莓","توت أسود"]
+];
+
+let language=localStorage.getItem("lexicaLanguage")||"";
+let completed=JSON.parse(localStorage.getItem("lexicaCompleted")||"[]");
+let xp=Number(localStorage.getItem("lexicaXP")||0);
+let hearts=5,current=0,selected=-1,questions=[];
+
+const $=id=>document.getElementById(id);
+
+function save(){
+ localStorage.setItem("lexicaLanguage",language);
+ localStorage.setItem("lexicaCompleted",JSON.stringify(completed));
+ localStorage.setItem("lexicaXP",xp);
+}
+
+function stats(){
+ $("xp").textContent=xp;
+ $("hearts").textContent=hearts;
+}
+
+function chooseLanguage(){
+ $("languages").innerHTML="";
+ languages.forEach(l=>{
+  let b=document.createElement("button");
+  b.className="language";
+  b.textContent=l.flag+" "+l.name;
+  b.onclick=()=>{
+   language=l.id;save();showCourse();
+  };
+  $("languages").appendChild(b);
+ });
+}
+
+function changeLanguage(){
+ language="";
+ localStorage.removeItem("lexicaLanguage");
+ showLanguages();
+}
+
+function showLanguages(){
+ $("languageScreen").classList.remove("hidden");
+ $("courseScreen").classList.add("hidden");
+ $("lessonScreen").classList.add("hidden");
+ chooseLanguage();
+}
+
+function showCourse(){
+ const l=languages.find(x=>x.id===language);
+ if(!l){showLanguages();return;}
+ $("languageScreen").classList.add("hidden");
+ $("courseScreen").classList.remove("hidden");
+ $("lessonScreen").classList.add("hidden");
+ $("courseTitle").textContent=l.name+" leren "+l.flag;
+ $("progressBar").style.width=(completed.length/50*100)+"%";
+ $("progressText").textContent=completed.length+" van 50 thema's voltooid";
+ $("path").innerHTML="";
+ themes.forEach((t,i)=>{
+  let done=completed.includes(t);
+  let unlocked=i===0||completed.includes(themes[i-1]);
+  let b=document.createElement("button");
+  b.className="theme";
+  b.textContent=(done?"✅ ":unlocked?"⭐ ":"🔒 ")+(i+1)+". "+t;
+  b.disabled=!unlocked||done;
+  b.onclick=()=>startLesson(i);
+  $("path").appendChild(b);
+ });
+ stats();
+}
+
+function startLesson(index){
+ if(index!==0){
+  alert("Dit thema wordt binnenkort toegevoegd!");
+  return;
+ }
+ current=0;hearts=5;
+ questions=fruit.map(r=>({nl:r[0],answer:r[languages.findIndex(x=>x.id===language)+1]}));
+ $("courseScreen").classList.add("hidden");
+ $("lessonScreen").classList.remove("hidden");
+ $("lessonTitle").textContent="Fruit";
+ stats();showQuestion();
+}
+
+function showQuestion(){
+ selected=-1;
+ let q=questions[current];
+ $("questionProgress").textContent="Vraag "+(current+1)+" van "+questions.length;
+ $("question").textContent="Wat betekent: "+q.nl+"?";
+ $("feedback").textContent="";
+ $("check").classList.remove("hidden");
+ $("next").classList.add("hidden");
+ $("options").innerHTML="";
+ let wrong=questions.filter(x=>x.answer!==q.answer)
+  .sort(()=>Math.random()-.5).slice(0,3).map(x=>x.answer);
+ [q.answer,...wrong].sort(()=>Math.random()-.5).forEach((word,i)=>{
+  let b=document.createElement("button");
+  b.className="option";
+  b.textContent=word;
+  b.onclick=()=>{
+   selected=word;
+   document.querySelectorAll(".option").forEach(x=>x.classList.remove("selected"));
+   b.classList.add("selected");
+  };
+  $("options").appendChild(b);
+ });
+}
+
+function checkAnswer(){
+ if(selected===-1){$("feedback").textContent="Kies eerst een antwoord!";return;}
+ if(selected===questions[current].answer){
+  $("feedback").textContent="Goed gedaan! 🎉";
+  xp+=10;
+ }else{
+  $("feedback").textContent="Niet juist. Het antwoord is "+questions[current].answer;
+  hearts--;
+ }
+ stats();save();
+ $("check").classList.add("hidden");
+ $("next").classList.remove("hidden");
+}
+
+function nextQuestion(){
+ current++;
+ if(current>=questions.length){
+  completed.push("Fruit");
+  save();
+  alert("Fantastisch! Je hebt Fruit voltooid! 🎉");
+  showCourse();
+ }else showQuestion();
+}
+
+function back(){
+ showCourse();
+}
+
+stats();
+if(language)showCourse();else showLanguages();
+</script>
+</body>
+</html>
